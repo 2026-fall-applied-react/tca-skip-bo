@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route } from "react-router";
 import { Home } from "./Home";
 import { Setup } from "./Setup";
 import { Play } from "./Play";
+import { Winner } from "./Winner";
 import type { GameResult } from "./gameResults";
 import { useState, useEffect } from "react";
 import localforage from "localforage";
@@ -10,6 +11,7 @@ import {
   getLeaderboard,
   getPreviousPlayers,
   getGeneralFacts,
+  getDefaultStockpileSize,
 } from "./gameResults";
 
 const dummyGameResults: GameResult[] = [
@@ -36,6 +38,7 @@ const dummyGameResults: GameResult[] = [
 const App = () => {
   const [gameResults, setGameResults] =
     useState<GameResult[]>(dummyGameResults);
+  const [latestResult, setLatestResult] = useState<GameResult | null>(null);
   const [title, setTitle] = useState("Home");
   const [theme, setTheme] = useState("light");
   useEffect(() => {
@@ -56,9 +59,12 @@ const App = () => {
     };
   }, []);
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
+  // null means "use the official default for the number of players"
+  const [stockpileSize, setStockpileSize] = useState<number | null>(null);
 
   const addNewGameResult = (result: GameResult) => {
     setGameResults((previousResults) => [...previousResults, result]);
+    setLatestResult(result);
   };
 
   return (
@@ -119,6 +125,8 @@ const App = () => {
                 previousPlayers={getPreviousPlayers(gameResults)}
                 selectedPlayers={selectedPlayers}
                 setSelectedPlayers={setSelectedPlayers}
+                stockpileSize={stockpileSize}
+                setStockpileSize={setStockpileSize}
               />
             }
           />
@@ -129,8 +137,16 @@ const App = () => {
                 addNewGameResult={addNewGameResult}
                 setTitle={setTitle}
                 selectedPlayers={selectedPlayers}
+                stockpileSize={
+                  stockpileSize ??
+                  getDefaultStockpileSize(selectedPlayers.length)
+                }
               />
             }
+          />
+          <Route
+            path="/Winner"
+            element={<Winner result={latestResult} setTitle={setTitle} />}
           />
         </Routes>
       </HashRouter>

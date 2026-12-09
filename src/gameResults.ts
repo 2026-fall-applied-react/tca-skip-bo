@@ -1,6 +1,6 @@
 import { durationFormatter } from "human-readable";
 
-const formatDuration = durationFormatter<string>({
+export const formatDuration = durationFormatter<string>({
   allowMultiples: ["d", "h", "m", "s"],
 });
 // Type definitions
@@ -11,6 +11,7 @@ export type GameResult = {
   start: string;
   end: string;
   stockpileRemaining?: Record<string, number>;
+  rounds?: number;
 };
 
 export type LeaderboardEntry = {
@@ -26,6 +27,10 @@ export type GeneralFacts = {
   longestGame: string;
   averageDurations: string[];
 };
+
+// Official rules: 30 stockpile cards for 2-4 players, 20 for 5-6
+export const getDefaultStockpileSize = (playerCount: number): number =>
+  playerCount >= 5 ? 20 : 30;
 
 // Helper functions
 

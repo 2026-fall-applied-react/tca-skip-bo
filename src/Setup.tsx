@@ -1,11 +1,15 @@
 import { useNavigate } from "react-router";
 import { useEffect, useState } from "react";
+import { Stepper } from "./Stepper";
+import { getDefaultStockpileSize } from "./gameResults";
 
 type SetupProps = {
   setTitle: (title: string) => void;
   previousPlayers: string[];
   selectedPlayers: string[];
   setSelectedPlayers: React.Dispatch<React.SetStateAction<string[]>>;
+  stockpileSize: number | null;
+  setStockpileSize: (size: number | null) => void;
 };
 
 export const Setup: React.FC<SetupProps> = ({
@@ -13,6 +17,8 @@ export const Setup: React.FC<SetupProps> = ({
   previousPlayers,
   selectedPlayers,
   setSelectedPlayers,
+  stockpileSize,
+  setStockpileSize,
 }) => {
   const nav = useNavigate();
   const [newPlayerName, setNewPlayerName] = useState("");
@@ -60,6 +66,23 @@ export const Setup: React.FC<SetupProps> = ({
             ? "Select at least 2 players"
             : `Start Skip-Bo with ${selectedPlayers.length} players`}
       </button>
+
+      <div className="mt-6">
+        <h2 className="text-xl font-bold mb-1">Stockpile Size</h2>
+        <p className="mb-3 opacity-80">
+          Cards in each player's stockpile. Official rules: 30 for 2-4
+          players, 20 for 5-6.
+        </p>
+        <Stepper
+          label="Stockpile cards"
+          value={
+            stockpileSize ?? getDefaultStockpileSize(selectedPlayers.length)
+          }
+          min={1}
+          max={50}
+          onChange={setStockpileSize}
+        />
+      </div>
 
       <div className="mt-6">
         <h2 className="text-xl font-bold mb-3">Add New Player</h2>
