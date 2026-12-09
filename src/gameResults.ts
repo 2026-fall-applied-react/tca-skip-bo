@@ -3,6 +3,16 @@ import { durationFormatter } from "human-readable";
 export const formatDuration = durationFormatter<string>({
   allowMultiples: ["d", "h", "m", "s"],
 });
+
+const formatLongAgo = durationFormatter<string>({
+  allowMultiples: ["y", "mo", "d"],
+});
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// Coarse for old games ("2mo 6d"), precise for games from the last day
+const formatLastPlayed = (ms: number): string =>
+  ms < ONE_DAY_MS ? formatDuration(ms) : formatLongAgo(ms);
 // Type definitions
 
 export type GameResult = {
@@ -138,7 +148,7 @@ export const getGeneralFacts = (games: GameResult[]): GeneralFacts => {
   );
 
   return {
-    lastPlayed: formatDuration(
+    lastPlayed: formatLastPlayed(
       Date.now() - Math.max(...games.map((game) => Date.parse(game.end))),
     ),
     totalGames: games.length,
