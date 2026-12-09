@@ -39,7 +39,7 @@ export const Home: React.FC<HomeProps> = ({
             <p>Set up and play a game to see the leaderboard.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="table table-zebra">
+              <table className="table table-zebra table-sm">
                 <thead>
                   <tr>
                     <th>Player</th>

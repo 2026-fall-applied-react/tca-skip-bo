@@ -1,8 +1,18 @@
 import { durationFormatter } from "human-readable";
 
-const formatDuration = durationFormatter<string>({
+export const formatDuration = durationFormatter<string>({
   allowMultiples: ["d", "h", "m", "s"],
 });
+
+const formatLongAgo = durationFormatter<string>({
+  allowMultiples: ["y", "mo", "d"],
+});
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+// Coarse for old games ("2mo 6d"), precise for games from the last day
+const formatLastPlayed = (ms: number): string =>
+  ms < ONE_DAY_MS ? formatDuration(ms) : formatLongAgo(ms);
 // Type definitions
 
 export type GameResult = {
@@ -11,6 +21,7 @@ export type GameResult = {
   start: string;
   end: string;
   stockpileRemaining?: Record<string, number>;
+  rounds?: number;
 };
 
 export type LeaderboardEntry = {
@@ -26,6 +37,50 @@ export type GeneralFacts = {
   longestGame: string;
   averageDurations: string[];
 };
+
+// Official rules: 30 stockpile cards for 2-4 players, 20 for 5-6
+export const getDefaultStockpileSize = (playerCount: number): number =>
+  playerCount >= 5 ? 20 : 30;
+
+// Rename a player everywhere they appear, keeping their stats
+export const renamePlayerInGames = (
+  games: GameResult[],
+  oldName: string,
+  newName: string,
+): GameResult[] =>
+  games.map((game) => ({
+    ...game,
+    winner: game.winner === oldName ? newName : game.winner,
+    players: game.players.map((p) => (p === oldName ? newName : p)),
+    stockpileRemaining: game.stockpileRemaining
+      ? Object.fromEntries(
+          Object.entries(game.stockpileRemaining).map(([p, count]) => [
+            p === oldName ? newName : p,
+            count,
+          ]),
+        )
+      : undefined,
+  }));
+
+// Remove a player from every game. Other players keep their results; a game
+// the deleted player won is left with no winner, and games left with no
+// players are dropped.
+export const removePlayerFromGames = (
+  games: GameResult[],
+  name: string,
+): GameResult[] =>
+  games
+    .map((game) => ({
+      ...game,
+      winner: game.winner === name ? "" : game.winner,
+      players: game.players.filter((p) => p !== name),
+      stockpileRemaining: game.stockpileRemaining
+        ? Object.fromEntries(
+            Object.entries(game.stockpileRemaining).filter(([p]) => p !== name),
+          )
+        : undefined,
+    }))
+    .filter((game) => game.players.length > 0);
 
 // Helper functions
 
@@ -93,7 +148,7 @@ export const getGeneralFacts = (games: GameResult[]): GeneralFacts => {
   );
 
   return {
-    lastPlayed: formatDuration(
+    lastPlayed: formatLastPlayed(
       Date.now() - Math.max(...games.map((game) => Date.parse(game.end))),
     ),
     totalGames: games.length,
