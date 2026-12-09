@@ -109,7 +109,9 @@ export const Play: React.FC<PlayProps> = ({
 
           {phase === "pick" && (
             <>
-              <h2 className="text-2xl font-bold">Who's up next?</h2>
+              <h2 className="text-2xl font-bold">
+                {turnsTaken === 0 ? "Who's first?" : "Who's up next?"}
+              </h2>
               <div className="flex flex-col gap-3 w-full max-w-xs">
                 {selectedPlayers
                   .filter((player) => !order.includes(player))

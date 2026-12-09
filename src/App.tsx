@@ -1,5 +1,5 @@
 import "./App.css";
-import { HashRouter, Routes, Route } from "react-router";
+import { HashRouter, Routes, Route, Link } from "react-router";
 import { Home } from "./Home";
 import { Setup } from "./Setup";
 import { Play } from "./Play";
@@ -12,32 +12,13 @@ import {
   getPreviousPlayers,
   getGeneralFacts,
   getDefaultStockpileSize,
+  renamePlayerInGames,
+  removePlayerFromGames,
 } from "./gameResults";
 
-const dummyGameResults: GameResult[] = [
-  {
-    winner: "Alice",
-    players: ["Alice", "Bob", "Charlie"],
-    start: "2026-10-01T14:00:00Z",
-    end: "2026-10-01T14:30:00Z",
-  },
-  {
-    winner: "Bob",
-    players: ["Alice", "Bob", "Charlie"],
-    start: "2026-10-02T15:00:00Z",
-    end: "2026-10-02T15:45:00Z",
-  },
-  {
-    winner: "Alice",
-    players: ["Alice", "Bob"],
-    start: "2026-10-03T16:00:00Z",
-    end: "2026-10-03T16:20:00Z",
-  },
-];
-
 const App = () => {
-  const [gameResults, setGameResults] =
-    useState<GameResult[]>(dummyGameResults);
+  const [gameResults, setGameResults] = useState<GameResult[]>([]);
+  const [resultsLoaded, setResultsLoaded] = useState(false);
   const [latestResult, setLatestResult] = useState<GameResult | null>(null);
   const [title, setTitle] = useState("Home");
   const [theme, setTheme] = useState("light");
@@ -58,9 +39,48 @@ const App = () => {
       ignore = true;
     };
   }, []);
+  useEffect(() => {
+    let ignore = false;
+
+    const loadResults = async () => {
+      const saved = await localforage.getItem<GameResult[]>("gameResults");
+
+      if (!ignore) {
+        if (Array.isArray(saved)) setGameResults(saved);
+        setResultsLoaded(true);
+      }
+    };
+
+    void loadResults();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Wait until the saved results are loaded so they aren't overwritten
+  useEffect(() => {
+    if (resultsLoaded) {
+      void localforage.setItem("gameResults", gameResults);
+    }
+  }, [gameResults, resultsLoaded]);
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   // null means "use the official default for the number of players"
   const [stockpileSize, setStockpileSize] = useState<number | null>(null);
+
+  const renamePlayer = (oldName: string, newName: string) => {
+    setGameResults((previous) =>
+      renamePlayerInGames(previous, oldName, newName),
+    );
+    setSelectedPlayers((current) =>
+      current.map((p) => (p === oldName ? newName : p)),
+    );
+  };
+
+  const deletePlayer = (name: string) => {
+    setGameResults((previous) => removePlayerFromGames(previous, name));
+    setSelectedPlayers((current) => current.filter((p) => p !== name));
+  };
 
   const addNewGameResult = (result: GameResult) => {
     setGameResults((previousResults) => [...previousResults, result]);
@@ -71,7 +91,23 @@ const App = () => {
     <div data-theme={theme} className="min-h-screen p-3">
       <HashRouter>
         <div className="navbar bg-skipbo-purple text-white rounded-box mb-4">
-          <div className="flex-1">
+          <div className="flex-1 flex items-center gap-2">
+            {title === "Setup" && (
+              <Link
+                to="/"
+                className="btn btn-ghost btn-square btn-sm text-white"
+                aria-label="Home"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  className="h-6 w-6 fill-current"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3L12 3Z" />
+                </svg>
+              </Link>
+            )}
             <span className="text-xl font-bold">{title}</span>
           </div>
 
@@ -127,6 +163,8 @@ const App = () => {
                 setSelectedPlayers={setSelectedPlayers}
                 stockpileSize={stockpileSize}
                 setStockpileSize={setStockpileSize}
+                renamePlayer={renamePlayer}
+                deletePlayer={deletePlayer}
               />
             }
           />

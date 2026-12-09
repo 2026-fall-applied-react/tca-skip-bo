@@ -174,3 +174,16 @@
   color: #2e1f14;
   border: none;
 }
+
+[data-theme="light"] .skipbo-heading {
+  color: var(--color-skipbo-purple);
+}
+
+[data-theme="dark"] .skipbo-heading {
+  color: var(--color-skipbo-green);
+}
+
+[data-theme] .skipbo-setup-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

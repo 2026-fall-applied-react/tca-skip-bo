@@ -32,6 +32,46 @@ export type GeneralFacts = {
 export const getDefaultStockpileSize = (playerCount: number): number =>
   playerCount >= 5 ? 20 : 30;
 
+// Rename a player everywhere they appear, keeping their stats
+export const renamePlayerInGames = (
+  games: GameResult[],
+  oldName: string,
+  newName: string,
+): GameResult[] =>
+  games.map((game) => ({
+    ...game,
+    winner: game.winner === oldName ? newName : game.winner,
+    players: game.players.map((p) => (p === oldName ? newName : p)),
+    stockpileRemaining: game.stockpileRemaining
+      ? Object.fromEntries(
+          Object.entries(game.stockpileRemaining).map(([p, count]) => [
+            p === oldName ? newName : p,
+            count,
+          ]),
+        )
+      : undefined,
+  }));
+
+// Remove a player from every game. Other players keep their results; a game
+// the deleted player won is left with no winner, and games left with no
+// players are dropped.
+export const removePlayerFromGames = (
+  games: GameResult[],
+  name: string,
+): GameResult[] =>
+  games
+    .map((game) => ({
+      ...game,
+      winner: game.winner === name ? "" : game.winner,
+      players: game.players.filter((p) => p !== name),
+      stockpileRemaining: game.stockpileRemaining
+        ? Object.fromEntries(
+            Object.entries(game.stockpileRemaining).filter(([p]) => p !== name),
+          )
+        : undefined,
+    }))
+    .filter((game) => game.players.length > 0);
+
 // Helper functions
 
 const getLeaderboardEntry = (
